@@ -33,8 +33,6 @@ button,select{font:700 22px Gaegu,sans-serif;padding:8px 18px;margin:6px;border:
 <p>이동 WASD, 점프 스페이스, 오르기 W, 내려가기 S, 자·구출 E, 시점 드래그</p>
 <div id="wheelbox" hidden><div style="font-size:30px">▼</div><div id="wheel"><b style="left:64%;top:22%">일반</b><b style="left:64%;top:66%">좀비</b><b style="left:18%;top:66%">얼음</b><b style="left:18%;top:22%">감옥</b></div><h1 id="result"></h1></div>
 <label id="pick">모드 <select id="sel"><option value="-1">돌림판(랜덤)</option><option value="0">일반</option><option value="1">좀비</option><option value="2">얼음</option><option value="3">감옥</option></select></label>
-<div id="who">내 캐릭터 <select id="ch"><option value="0">아저씨</option><option value="1">닭</option><option value="2">원숭이</option><option value="3">사람</option></select> <select id="face"><option value="-1">얼굴 없음</option><option value="0">화남</option><option value="1">미소</option><option value="2">메롱</option></select><br>
-<label><input type="checkbox" id="wing">날개</label> <label><input type="checkbox" id="tail">꼬리</label> <label><input type="checkbox" id="f0">태극기</label> <label><input type="checkbox" id="f1">옛날 태극기</label></div>
 <button id="go" disabled>불러오는 중…</button>
 </div>
 <div class="touch" id="stick"></div>
@@ -4034,11 +4032,11 @@ function start(seeker,m){
   state='wait';t=30;yaw=Math.PI;grow=2;$('menu').hidden=true;$('blind').hidden=!seeker}
 function end(msg){state='end';
   const n=people.filter(p=>!p.seek&&free(p)).length,c=Math.max(0,Math.ceil(t));$('sec').textContent=c;$('alive').textContent=n;
-  $('menu').hidden=false;$('blind').hidden=true;$('wheelbox').hidden=true;$('title').textContent=`${msg} (남은 시간 ${c}초, 생존 ${n}명)`;$('go').hidden=false;$('go').textContent='다시 하기';$('pick').hidden=$('who').hidden=true}
+  $('menu').hidden=false;$('blind').hidden=true;$('wheelbox').hidden=true;$('title').textContent=`${msg} (남은 시간 ${c}초, 생존 ${n}명)`;$('go').hidden=false;$('go').textContent='다시 하기';$('pick').hidden=true}
 $('go').onclick=()=>{
   if(state==='end')return location.reload();
   const v=+$('sel').value,m=v<0?R()*4|0:v,seeker=R()<.15,wait=v<0?3200:0;
-  $('go').hidden=$('pick').hidden=$('who').hidden=true;$('wheelbox').hidden=false;$('wheel').hidden=$('wheel').previousElementSibling.hidden=v>=0;beep(500);
+  $('go').hidden=$('pick').hidden=true;$('wheelbox').hidden=false;$('wheel').hidden=$('wheel').previousElementSibling.hidden=v>=0;beep(500);
   setTimeout(()=>$('wheel').style.transform=`rotate(${1800+315-m*90}deg)`,50);
   setTimeout(()=>{$('result').textContent=`${MODES[m]} 모드! 당신은 ${seeker?'술래':'숨는 사람'}`;beep(900,.3)},wait);
   setTimeout(()=>start(seeker,m),wait+2000)};
@@ -4122,14 +4120,13 @@ function loop(now){
   if(state==='wait'||state==='play')update(dt);
   showE();walkMe(dt);camera(dt);ren.render(scene,cam);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-// 캐릭터 선택: 같은 사이트에 올리면 선택 화면의 저장값을 그대로 씀
+// 캐릭터는 선택 화면의 저장값을 씀 (게임 안에서는 바꾸지 않음)
 function loadPick(){let d;try{d=JSON.parse(localStorage.getItem('pick2'))}catch(e){}
-  const c=d&&d.c>=0&&d.c<4?d.c:3;$('ch').value=c;$('face').value=d&&d.face?d.face[c]:c===3?1:-1;
-  $('wing').checked=!!(d&&d.wing);$('tail').checked=!!(d&&d.tail);$('f0').checked=!!(d&&d.flags&&d.flags[0]);$('f1').checked=!!(d&&d.flags&&d.flags[1])}
-loadPick();addEventListener('storage',loadPick);
+  const c=d&&d.c>=0&&d.c<4?+d.c:3;
+  return{c,face:d&&d.face?+d.face[c]:c===3?1:-1,wing:!!(d&&d.wing),tail:!!(d&&d.tail),flags:[!!(d&&d.flags&&d.flags[0]),!!(d&&d.flags&&d.flags[1])]}}
 Chars.init().then(()=>{$('go').disabled=false;$('go').textContent='시작'}).catch(e=>{console.error(e);$('go').disabled=false;$('go').textContent='시작'});
 function dress(p){
-  try{const c=Chars.make({c:+$('ch').value,face:+$('face').value,wing:$('wing').checked,tail:$('tail').checked,flags:[$('f0').checked,$('f1').checked]});
+  try{const c=Chars.make(loadPick());
     const w=new THREE.Group();w.scale.setScalar(.4);w.add(c.root);
     const mark=p.g.children[p.g.children.length-1];p.g.children.slice().forEach(o=>{if(o!==mark)p.g.remove(o)});
     mark.position.y=c.h*.4+.2;p.g.add(w);p.model=c;p.mark=mark;p.amp=p.phase=0;paint(p)}catch(e){console.error(e)}}
